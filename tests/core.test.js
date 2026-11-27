@@ -5,11 +5,11 @@ const mkh = new Uint8Array(fs.readFileSync(path.join(dir, 'script.mkh')));
 const mkp = new Uint8Array(fs.readFileSync(path.join(dir, 'script.mkp')));
 let t0 = Date.now();
 const arc = MK.parseArchive(mkh, mkp);
-const scripts = arc.scripts.map(s => MK.makeScript(s.name, s.bytes));
+const scripts = arc.scripts.map(s => MK.makeScript(s.name, s.bytes, arc.encoding));
 console.log('parsed', scripts.length, 'scripts,', scripts.reduce((a, s) => a + s.lines.length, 0), 'lines in', Date.now() - t0, 'ms');
 const dump = () => scripts.map(s => ({ name: s.name, text: s.lines.map(l => l.t).join('\r\n') }));
 t0 = Date.now();
-const out = MK.buildArchive(dump(), arc.header);
+const out = MK.buildArchive(dump(), arc.header, arc.encoding);
 console.log('rebuilt in', Date.now() - t0, 'ms');
 assert.ok(Buffer.compare(Buffer.from(out.mkh), Buffer.from(mkh)) === 0, 'MKH differs');
 assert.ok(Buffer.compare(Buffer.from(out.mkp), Buffer.from(mkp)) === 0, 'MKP differs');
@@ -23,9 +23,9 @@ if (fs.existsSync('/tmp/cp932_expected.json')) {
   console.log('encoder compared on', Object.keys(exp).length, 'chars, mismatches:', mism);
 }
 const s0 = scripts[1]; const idx = s0.lines.findIndex(l => l.t === '【葵】'); s0.lines[idx].t = '【アオイ】';
-const out2 = MK.buildArchive(dump(), arc.header);
+const out2 = MK.buildArchive(dump(), arc.header, arc.encoding);
 const arc2 = MK.parseArchive(out2.mkh, out2.mkp);
-assert.strictEqual(MK.decodeCP932(arc2.scripts[1].bytes).split('\r\n')[idx], '【アオイ】');
+assert.strictEqual(MK.decodeText(arc2.scripts[1].bytes, arc2.encoding).split('\r\n')[idx], '【アオイ】');
 assert.strictEqual(arc2.scripts.length, 115);
 console.log('OK edit round trip');
 scripts.forEach(MK.computeKinds);

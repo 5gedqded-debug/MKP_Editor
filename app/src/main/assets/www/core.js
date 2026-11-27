@@ -45,7 +45,8 @@
     return { bytes: out.subarray(0, n), bad };
   }
   /** Characters of `str` that CP932 cannot represent. */
-  function unencodableChars(str) {
+  function unencodableChars(str, enc) {
+    if (enc === 'utf-8') return [];
     if (!encTable) encTable = buildEncTable();
     const set = new Set();
     for (const ch of str) {
@@ -56,6 +57,22 @@
     return [...set];
   }
   function decodeCP932(bytes) { return decoder.decode(bytes); }
+
+  /* ---------- Archive text encoding (UTF-8 or CP932) ---------- */
+  const utf8Strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  const utf8Loose = new TextDecoder('utf-8', { ignoreBOM: true });
+  const utf8Encoder = new TextEncoder();
+  /** 'utf-8' when every script is valid UTF-8 and at least one has non-ASCII bytes; otherwise 'cp932'. */
+  function detectEncoding(byteArrays) {
+    let nonAscii = false;
+    for (const b of byteArrays) {
+      for (let i = 0; i < b.length; i++) if (b[i] >= 0x80) { nonAscii = true; break; }
+      try { utf8Strict.decode(b); } catch (e) { return 'cp932'; }
+    }
+    return nonAscii ? 'utf-8' : 'cp932';
+  }
+  function decodeText(bytes, enc) { return enc === 'utf-8' ? utf8Loose.decode(bytes) : decodeCP932(bytes); }
+  function encodeText(str, enc) { return enc === 'utf-8' ? { bytes: utf8Encoder.encode(str), bad: 0 } : encodeCP932(str); }
 
   /* ---------- MKH / MKP archive ---------- */
   const u32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
@@ -79,11 +96,11 @@
       xorInPlace(data);
       scripts.push({ name, bytes: data });
     }
-    return { header: new Uint8Array(mkh.subarray(0, HEADER)), scripts };
+    return { header: new Uint8Array(mkh.subarray(0, HEADER)), scripts, encoding: detectEncoding(scripts.map(x => x.bytes)) };
   }
 
-  function buildArchive(scripts, header) {
-    const encoded = scripts.map(s => encodeCP932(s.text).bytes);
+  function buildArchive(scripts, header, enc) {
+    const encoded = scripts.map(s => encodeText(s.text, enc).bytes);
     let pos = 0; const offs = [];
     for (const e of encoded) { offs.push(pos); pos += e.length; pos = Math.ceil(pos / ALIGN) * ALIGN; }
     const mkp = new Uint8Array(pos);                       // zero padding
@@ -106,8 +123,8 @@
   const K = { TEXT: 0, NAME: 1, BRK: 2, CMD: 3, COMMENT: 4, SELECT: 5, OPT: 6, LABEL: 7, NEXT: 8, BLANK: 9 };
   const KIND_NAMES = ['text', 'name', 'page', 'cmd', 'comment', 'select', 'option', 'label', 'next', 'blank'];
 
-  function makeScript(name, bytes) {
-    const text = decodeCP932(bytes);
+  function makeScript(name, bytes, enc) {
+    const text = decodeText(bytes, enc);
     const lines = text.split('\r\n').map(t => ({ t, o: t }));
     return { name, base: name.replace(/\.src$/i, ''), lines, kinds: null, structDirty: false, origCount: lines.length };
   }
@@ -236,6 +253,6 @@
     return res;
   }
 
-  const api = { K, KIND_NAMES, encodeCP932, decodeCP932, unencodableChars, parseArchive, buildArchive, makeScript, computeKinds, kindsOf, textBlock, speakerOf, collectNames, parseSelect, makeMatcher, normalize };
+  const api = { K, KIND_NAMES, encodeCP932, decodeCP932, detectEncoding, decodeText, encodeText, unencodableChars, parseArchive, buildArchive, makeScript, computeKinds, kindsOf, textBlock, speakerOf, collectNames, parseSelect, makeMatcher, normalize };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MK = api;
 })(typeof window !== 'undefined' ? window : globalThis);

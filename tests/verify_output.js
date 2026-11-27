@@ -5,12 +5,12 @@ const B=MK.parseArchive(rd('/tmp/out_','script.mkh'),rd('/tmp/out_','script.mkp'
 console.log('scripts',A.scripts.length,B.scripts.length);
 let changed=0,added=0,sc=0; const kinds={};
 A.scripts.forEach((a,k)=>{const b=B.scripts[k]; if(a.name!==b.name) throw 'name order';
-  const x=MK.decodeCP932(a.bytes).split('\r\n'),y=MK.decodeCP932(b.bytes).split('\r\n');
+  const x=MK.decodeText(a.bytes,A.encoding).split('\r\n'),y=MK.decodeText(b.bytes,B.encoding).split('\r\n');
   if(x.join()===y.join()) return; sc++;
   added+=y.length-x.length;
   if(x.length===y.length) x.forEach((l,i)=>{if(l!==y[i]){changed++; const key=l.slice(0,1)==='【'?'name':l.startsWith('#')?'cmd':'text'; kinds[key]=(kinds[key]||0)+1;}});
 });
 console.log('scripts changed',sc,'| lines changed (same-length scripts)',changed,kinds,'| net line delta',added);
-const y=MK.decodeCP932(B.scripts.find(s=>s.name==='al_11.src').bytes).split('\r\n');
+const y=MK.decodeText(B.scripts.find(s=>s.name==='al_11.src').bytes,B.encoding).split('\r\n');
 console.log(y.slice(565,573));
-const z=MK.decodeCP932(B.scripts.find(s=>s.name==='al_01.src').bytes).split('\r\n'); console.log(z.slice(34,42));
+const z=MK.decodeText(B.scripts.find(s=>s.name==='al_01.src').bytes,B.encoding).split('\r\n'); console.log(z.slice(34,42));

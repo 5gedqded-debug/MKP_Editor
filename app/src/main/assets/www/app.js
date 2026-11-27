@@ -10,7 +10,7 @@
   const SCOPE_OF = ['text', 'name', 'cmd', 'cmd', 'comment', 'choice', 'choice', 'cmd', 'cmd', 'cmd'];
   const KIND_LABEL = { text: 'text', name: 'name', page: 'page break', cmd: 'command', comment: 'comment', select: 'choice', option: 'choice option', label: 'label', next: 'jump', blank: 'blank' };
 
-  const S = { scripts: [], header: null, src: {}, fp: '', undo: [], loaded: false, overwriteOk: false };
+  const S = { scripts: [], header: null, encoding: 'cp932', src: {}, fp: '', undo: [], loaded: false, overwriteOk: false };
   const F = { q: '', mode: 'exact', whole: false, matchCase: false, scope: { text: true, name: true, choice: true, cmd: false, comment: false },
     file: -1, speaker: '', rep: '', replaceMode: false, items: [], start: 0, end: 0, matchLines: 0, matchCount: 0, excluded: new Set(), matcher: null, err: '' };
   const PAGE = 80;
@@ -358,17 +358,17 @@
     } else h += '<div class="hint">Select both files of the pair: <b>script.mkh</b> (index) and <b>script.mkp</b> (data).</div>';
     h += '<div class="btnrow"><button class="btn primary" id="openBtn">' + (S.loaded ? 'Open another project…' : 'Open .mkh + .mkp…') + '</button></div></div>';
     if (S.loaded) {
-      h += '<div class="card"><h4>Save</h4><div class="hint">“Save” writes both files back where you opened them (' + (NA ? 'overwrite' : 'download') + '). Keep a copy of the originals.</div><div class="btnrow"><button class="btn primary" id="saveBtn">Save</button><button class="btn" id="saveAsBtn">Save as…</button></div><div class="btnrow"><button class="btn" id="encBtn">Check characters (CP932)</button></div><div id="encOut"></div></div>';
+      h += '<div class="card"><h4>Save</h4><div class="hint">“Save” writes both files back where you opened them (' + (NA ? 'overwrite' : 'download') + '). Keep a copy of the originals.</div><div class="btnrow"><button class="btn primary" id="saveBtn">Save</button><button class="btn" id="saveAsBtn">Save as…</button></div><div class="btnrow"><button class="btn" id="encBtn">Check characters</button></div><div id="encOut"></div></div>';
     }
     h += '<div class="card"><h4>Appearance</h4><div class="btnrow"><button class="btn" id="fsDn">A−</button><button class="btn" id="fsUp">A+</button><button class="btn" id="thAuto">Auto</button><button class="btn" id="thLight">Light</button><button class="btn" id="thDark">Dark</button></div></div>';
     $('#project').innerHTML = h;
   }
   function checkEncoding(silent) {
     const bad = [];
-    S.scripts.forEach((sc, si) => sc.lines.forEach((l, i) => { if (isMod(l)) { const c = MK.unencodableChars(l.t); if (c.length) bad.push([si, i, c]); } }));
+    S.scripts.forEach((sc, si) => sc.lines.forEach((l, i) => { if (isMod(l)) { const c = MK.unencodableChars(l.t, S.encoding); if (c.length) bad.push([si, i, c]); } }));
     if (!silent) {
       const out = $('#encOut'); if (!out) return bad;
-      out.innerHTML = bad.length ? '<div class="hint" style="color:var(--bad)">' + bad.length + ' edited line(s) contain characters the game format cannot store:</div>' + bad.slice(0, 40).map(b => '<div class="ex"><button class="link" data-goto="' + b[0] + ',' + b[1] + '">' + esc(idOf(b[0], b[1])) + '</button> ' + esc(b[2].join(' ')) + '</div>').join('') : '<div class="hint" style="color:var(--ok)">All edited lines are Shift-JIS (CP932) compatible.</div>';
+      out.innerHTML = bad.length ? '<div class="hint" style="color:var(--bad)">' + bad.length + ' edited line(s) contain characters the game format cannot store:</div>' + bad.slice(0, 40).map(b => '<div class="ex"><button class="link" data-goto="' + b[0] + ',' + b[1] + '">' + esc(idOf(b[0], b[1])) + '</button> ' + esc(b[2].join(' ')) + '</div>').join('') : '<div class="hint" style="color:var(--ok)">' + (S.encoding === 'utf-8' ? 'Archive text is UTF-8: all characters can be stored.' : 'All edited lines are Shift-JIS (CP932) compatible.') + '</div>';
     }
     return bad;
   }
@@ -394,7 +394,7 @@
     }
     try {
       busy('Encoding scripts…'); await tick();
-      const out = MK.buildArchive(S.scripts.map(s => ({ name: s.name, text: s.lines.map(l => l.t).join('\r\n') })), S.header);
+      const out = MK.buildArchive(S.scripts.map(s => ({ name: s.name, text: s.lines.map(l => l.t).join('\r\n') })), S.header, S.encoding);
       S.header = out.mkh.slice(0, 32);
       if (NA) {
         const toUri = !saveAs && S.src.mkhUri ? S.src : {};
@@ -437,7 +437,7 @@
       busy('Parsing archive…'); await tick();
       const arc = MK.parseArchive(mkh.bytes, mkp.bytes);
       busy('Decoding ' + arc.scripts.length + ' scripts…'); await tick();
-      S.scripts = arc.scripts.map(s => MK.makeScript(s.name, s.bytes)); S.header = arc.header;
+      S.scripts = arc.scripts.map(s => MK.makeScript(s.name, s.bytes, arc.encoding)); S.header = arc.header; S.encoding = arc.encoding;
       S.scripts.forEach(MK.computeKinds);
       S.src = { mkhName: mkh.name, mkpName: mkp.name, mkhUri: mkh.uri, mkpUri: mkp.uri }; S.overwriteOk = false;
       S.fp = mkh.bytes.length + ':' + mkp.bytes.length + ':' + S.scripts.length + ':' + Array.from(mkh.bytes.subarray(32, 96)).join(',');
