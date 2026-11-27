@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MKP Script Editor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="title">Script Editor <small id="projInfo">no project</small></div>
+    <button id="undoBtn" class="ibtn" title="Undo" disabled>↶ <span id="undoN"></span></button>
+  </header>
+
+  <main>
+    <!-- FEED -->
+    <section class="view active" id="v-feed">
+      <div class="searchbar">
+        <input id="q" type="search" placeholder="Search all lines…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="repToggle" class="ibtn" title="Replace mode">⇄</button>
+        <button id="panelBtn" class="ibtn" title="Search options">⚙</button>
+      </div>
+      <div id="repBox" class="repbar" hidden>
+        <input id="rep" placeholder="Replace with…" autocomplete="off" spellcheck="false">
+        <button id="repAll" class="btn primary">Replace all</button>
+      </div>
+      <div id="panel" hidden>
+        <div class="seg" id="modeSeg">
+          <button data-mode="exact" class="on">Exact</button>
+          <button data-mode="loose">Loose</button>
+          <button data-mode="regex">Regex</button>
+        </div>
+        <div class="hint" id="modeHint"></div>
+        <div class="chips">
+          <button class="chip" id="wholeChip">Whole line</button>
+          <button class="chip" id="caseChip" hidden>Aa</button>
+          <span class="sep"></span>
+          <button class="chip on" data-scope="text">Text</button>
+          <button class="chip on" data-scope="name">Names</button>
+          <button class="chip on" data-scope="choice">Choices</button>
+          <button class="chip" data-scope="cmd">Commands</button>
+          <button class="chip" data-scope="comment">Comments</button>
+        </div>
+        <div class="grid2">
+          <select id="fsel"></select>
+          <select id="ssel"></select>
+        </div>
+        <div class="grid2">
+          <input id="goto" placeholder="Go to ID  (e.g. al_01:58)" autocomplete="off" autocapitalize="off">
+          <button id="gotoBtn" class="btn">Go</button>
+        </div>
+        <div class="hint">Tip: the ⇄ button next to the search box turns on Replace mode.</div>
+      </div>
+      <div id="stat"></div>
+      <div id="feed"></div>
+    </section>
+
+    <!-- CHOICES -->
+    <section class="view" id="v-choices">
+      <div class="searchbar"><input id="cq" type="search" placeholder="Filter choices / script…" autocomplete="off"></div>
+      <div id="choices" class="scroll"></div>
+    </section>
+
+    <!-- NAMES -->
+    <section class="view" id="v-names">
+      <div class="searchbar"><input id="nq" type="search" placeholder="Filter names…" autocomplete="off"></div>
+      <div id="names" class="scroll"></div>
+    </section>
+
+    <!-- PROJECT -->
+    <section class="view" id="v-project">
+      <div id="project" class="scroll"></div>
+    </section>
+  </main>
+
+  <nav id="tabs">
+    <button data-tab="feed" class="on"><i>☰</i>Feed</button>
+    <button data-tab="choices"><i>⑂</i>Choices</button>
+    <button data-tab="names"><i>☺</i>Names</button>
+    <button data-tab="project"><i>▤</i>Project</button>
+  </nav>
+
+  <!-- line editor sheet -->
+  <div id="sheetWrap" hidden>
+    <div class="scrim" id="sheetScrim"></div>
+    <div id="sheet">
+      <div class="sh-head"><div><b id="shId"></b> <span id="shKind" class="kd"></span> <span id="shSpk" class="spk"></span></div><button class="ibtn" id="shClose">✕</button></div>
+      <textarea id="shText" spellcheck="false" autocapitalize="off"></textarea>
+      <div class="hint" id="shHint"></div>
+      <div class="sh-find">
+        <input id="shF" placeholder="Find" autocomplete="off" spellcheck="false">
+        <input id="shR" placeholder="Replace with" autocomplete="off" spellcheck="false">
+        <button class="btn" id="shDo">Replace in text</button>
+      </div>
+      <div class="sh-actions">
+        <button class="btn" id="shRevert">Revert</button>
+        <span class="grow"></span>
+        <button class="btn" id="shSave">Save</button>
+        <button class="btn primary" id="shNext">Save &amp; next ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalWrap" hidden><div class="scrim"></div><div id="modal"></div></div>
+  <div id="busy" hidden><div class="spin"></div><div id="busyTxt">Working…</div></div>
+  <div id="toast" hidden><span id="toastTxt"></span><button id="toastBtn" hidden></button></div>
+  <input type="file" id="fin" multiple hidden>
+  <datalist id="scriptList"></datalist>
+</div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

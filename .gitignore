@@ -33,3 +33,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Debug keystore required by the CI build (not a secret)
+!app/debug.keystore
